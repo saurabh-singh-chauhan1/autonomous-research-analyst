@@ -1,0 +1,44 @@
+[project]
+name = "ranalyst"
+version = "0.1.0"
+description = "Autonomous research analyst: plans sub-questions, researches them in parallel on free sources (web, Wikipedia, arXiv, OpenAlex, Semantic Scholar, your PDFs), cross-checks claims and writes a cited report whose every sentence is scored for citation faithfulness."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.24.0",
+    "ddgs>=9.16.1",
+    "fastembed>=0.10.0",
+    "fpdf2>=2.9.0",
+    "google-genai>=3.12.0",
+    "langgraph>=1.3.5",
+    "langgraph-checkpoint-sqlite>=3.2.0",
+    "numpy>=2.5.5",
+    "plotly>=7.2.0",
+    "pydantic>=2.14.4",
+    "pypdf>=7.4.2",
+    "python-dotenv>=1.2.4",
+    "python-pptx>=1.0.2",
+    "pyyaml>=6.0.5",
+    "rank-bm25>=0.2.2",
+    "requests>=2.34.2",
+    "streamlit>=1.69.0",
+    "trafilatura>=2.4.0",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+analyst = "ranalyst.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
