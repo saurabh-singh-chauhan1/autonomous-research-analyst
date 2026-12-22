@@ -5,24 +5,6 @@ each one **in parallel** (web, news, Wikipedia, arXiv, OpenAlex, your own PDFs),
 researched enough**, **checks claims against each other** across sources, and writes a report in which
 **every sentence cites the exact passage it rests on**, with each sentence scored for citation faithfulness.
 
-It runs on the **Gemini free tier** (about 10-16 model calls per report). With **no API key** it still runs:
-template plan, extracted sentences as claims, and a report assembled from verified quotes. Every search, check
-and score runs either way.
-
-```
-            ┌─ Researcher Q1 ─┐   search → rank → fetch → passages (BM25 + vectors) → claims with exact quotes
- Planner ───┼─ Researcher Q2 ─┼─► Coverage: enough? ──no──► follow-up round (gap queries) ─┐
- (review?)  └─ Researcher Qn ─┘        │ yes                                               │
-                     ▲                 │                                                   │
-                     └─────────────────┼───────────────────────────────────────────────────┘
-                                       ▼
-        Fact Checker ─► Writer ─► Faithfulness check ─(unsupported?)─► Editor ─► check again
-        corroborations,   report,     numbers, names, negation,             │
-        conflicts,        summary,    direction, coverage (+ judge model)    ▼
-        outdated facts    charts,                                  Finalize: HTML / MD / PDF / PPTX,
-                          slides                                   sources numbered, passages linked
-```
-
 ## Why you can check it
 
 **Claims are verified before anyone uses them.** A researcher (model or extractor) returns atomic claims, each
@@ -121,33 +103,6 @@ The first model run scored worse (7/13 facts, faithfulness 0.75). Reading it sho
 The one sentence removed in the run above was a false alarm of that last kind; the scorer now gives it 1.0.
 The model path is also tested with a scripted model in `tests/`.
 
-## Quick start
-
-```powershell
-cd research-analyst
-uv sync
-copy .env.example .env        # optional: add GEMINI_API_KEY (free: https://aistudio.google.com/apikey)
-
-uv run analyst research "Compare EV battery makers in India" --open   # live web, opens the HTML report
-uv run analyst research "..." --demo                                  # offline fictional corpus
-uv run analyst research "..." --review                                # edit the plan before research
-uv run streamlit run app/streamlit_app.py                             # the app
-```
-
-Stopped by the free-tier quota or the network? Every step is checkpointed: `uv run analyst resume <run_id>`.
-
-| command | does |
-|---|---|
-| `analyst plan "question"` | show the plan only (1 call) |
-| `analyst runs` / `show <id>` | list reports / print one as Markdown |
-| `analyst export <id> -f pdf\|pptx\|md\|html\|json` | PDF report, PowerPoint deck from the slide outline (quotes in the speaker notes), or the full evidence bundle |
-| `analyst ingest file.pdf --published 2026-03-28` | add your documents (cited by file name and page) |
-| `analyst watch add "question" --every 7` | follow a topic: first run is the baseline |
-| `analyst watch run --due` | re-run due topics with the **same sub-questions**, write `whats-new.md`: new sources, new facts, **changed numbers**, facts no longer found |
-| `analyst watch schedule` | print the Task Scheduler / cron line (nothing is installed for you) |
-| `analyst eval [--llm]` | the evaluations above |
-| `analyst doctor` | check each free source |
-
 ## The agents
 
 | Agent | Does | Model (Gemini free tier) |
@@ -180,37 +135,6 @@ sub-question's queries, at most 3 passages per source.
 institutions 0.85, scholarly 0.8 (by citations), established news 0.75, preprints 0.72, Wikipedia 0.68, unknown
 sites 0.55, press releases 0.5, blogs and user content 0.35. Older sources lose 0.05-0.12, and pages with stripped
 injection lines lose 0.15. It is a heuristic and the report says so.
-
-## Verified, and not
-
-- **Verified live (22 Dec 2026, no key):** `analyst research "Compare EV battery makers in India"` on the real
-  web: 18 distinct sources read (5 web pages, 2 news articles, 3 Wikipedia articles, 8 OpenAlex abstracts), 12
-  cited, 34/34 sentences supported, hybrid retrieval. `analyst doctor`: web, news, Wikipedia, arXiv and OpenAlex answer; Semantic Scholar returned 429.
-  The Streamlit app was checked with Streamlit's AppTest: demo research, plan review, approve, and opening a
-  report from history. PDF and PPTX exports are generated.
-- **Verified live with Gemini (22 Dec 2026):** the same question with the model took 12 model calls. The result:
-  - The planner wrote 4 sub-questions (market and policy, head-to-head capacity and chemistries, technology and
-    cost, supply-chain risks).
-  - Coverage sent two of them to a second round (one site only; an open gap).
-  - 26 sources read, 25 claims verified, 11 sources cited.
-  - Faithfulness 0.93, 21/22 sentences fully supported, citation precision 97%. The judge removed one sentence
-    (an Ola Electric 4680-cell detail its passage did not support).
-  - The summary says the evidence does not pick a single winner, and why.
-
-  `analyst eval --llm` results are under Evaluation. A free-tier 503 on both models stopped one run midway; `analyst
-  resume` finished it from the checkpoint.
-- 41 offline tests (`uv run pytest`): checks, sources (with fake HTTP), the full graph in both modes, resume,
-  plan review, the weekly diff and the CLI.
-
-## Limits
-
-- Extractive mode (no key) is an **evidence digest**, not an analysis: sentences are quotes, the plan comes from
-  templates, and it does not weigh the options.
-- Scholarly sources are read from abstracts only. Paywalled and JavaScript-only pages are skipped as unreadable.
-- The faithfulness score measures support by the **cited passages**. It cannot tell whether the source itself is
-  right; source quality, corroboration and conflicts are there for that.
-- Free metasearch can return nothing for a while. The run then continues with the other sources, and coverage
-  marks the thin sub-questions.
 
 ## Layout
 
